@@ -3,19 +3,23 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9ab8c2;font-family:Arial,sans-serif;color:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none}.p{position:absolute;background:#09131ddd;border:1px solid #ffffff35;border-radius:12px;padding:10px 13px;backdrop-filter:blur(5px)}#brand{top:12px;left:12px}#brand b{color:#9affaa;letter-spacing:1px}#brand small{display:block;color:#d4dfe2;margin-top:4px}#stats{top:12px;right:12px;text-align:right}#mission{left:12px;bottom:12px;max-width:270px;font-size:13px;line-height:1.4}#mission b{color:#9affaa}#help{right:12px;bottom:12px;font-size:12px;line-height:1.5;color:#dce6e8}#mobile{display:none;position:absolute;left:12px;bottom:115px;pointer-events:auto;width:190px;gap:7px;flex-wrap:wrap}#mobile button{width:53px;height:53px;border-radius:13px;background:#101d26dd;color:white;border:1px solid #ffffff66;font-size:22px}
+#cameraToggle{position:absolute;top:12px;right:12px;pointer-events:auto;border:1px solid #9affaa88;border-radius:12px;background:#09131df2;color:#fff;padding:10px 13px;font-weight:700;font-size:12px;letter-spacing:.3px;box-shadow:0 4px 16px #0005}
+#cameraToggle span{color:#9affaa}
+@media(max-width:700px){#cameraToggle{top:126px;right:12px;padding:9px 11px;font-size:11px}#stats{top:70px;right:12px}#brand{max-width:calc(100vw - 24px)}#brand small{font-size:11px}}
 @media(max-width:700px){#mobile{display:flex}#help{display:none}#mission{left:auto;right:10px;bottom:10px;max-width:165px;font-size:11px}#stats{top:70px}}
 </style></head><body><canvas id="game"></canvas><div id="hud">
 <div id="brand" class="p"><b>GTA: OURINHOS CITY</b><small>Mapa urbano inspirado na referência enviada</small></div>
 <div id="stats" class="p"><div id="speed">0 km/h</div><small id="district">Centro • Ourinhos/SP</small></div>
+<button id="cameraToggle" type="button" aria-label="Alternar câmera">CÂMERA: <span id="cameraLabel">3ª PESSOA</span> ↻</button>
 <div id="mission" class="p"><b>EXPLORAÇÃO LIVRE</b><br>Explore o mapa inspirado no contorno urbano da imagem. Visite o marcador verde no centro.</div>
-<div id="help" class="p">WASD / setas: dirigir<br>Espaço: freio de mão<br>R: voltar ao início<br>Arraste o mouse: câmera</div>
+<div id="help" class="p">WASD / setas: dirigir<br>Espaço: freio de mão<br>C: alternar câmera<br>R: voltar ao início<br>Arraste: girar câmera</div>
 <div id="mobile"><button data-k="arrowleft">◀</button><button data-k="arrowup">▲</button><button data-k="arrowdown">▼</button><button data-k="arrowright">▶</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#game'),renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x9fc3cc);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x9fc3cc,180,460);
-const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,700);
 scene.add(new THREE.HemisphereLight(0xe8f5ff,0x53674c,2));const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-80,120,50);scene.add(sun);
 const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:1});
 const grass=M(0x78956b),roadmat=M(0x343b40),side=M(0xb7b9b0),white=M(0xe8e3c9),buildingM=[0xc8c0ad,0xb7c4c2,0xd3c8b5,0x9ca9a3,0xd6d3c8].map(M),windowM=M(0x52717c);
@@ -64,13 +68,14 @@ box;function part(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,
 part(2.2,.75,4.2,green,0,.85,0);part(1.75,.8,2,glass,0,1.55,-.15);part(1.9,.18,1.05,green,0,1.25,1.35);
 for(const x of [-1.12,1.12])for(const z of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,10),black);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);car.add(w)}
 const start=tx([350,1320]);car.position.set(start.x,0,start.z);
-let speed=0,heading=0,steer=0,yaw=0;const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')e.preventDefault();if(e.key.toLowerCase()==='r'){car.position.set(start.x,0,start.z);speed=0;heading=0}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let speed=0,heading=0,steer=0,yaw=0;const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')e.preventDefault();if(e.key.toLowerCase()==='r'){car.position.set(start.x,0,start.z);speed=0;heading=0}if(e.key.toLowerCase()==='c')toggleCamera()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let cameraMode='third';const cameraButton=document.querySelector('#cameraToggle');const cameraLabel=document.querySelector('#cameraLabel');function toggleCamera(){cameraMode=cameraMode==='third'?'first':'third';cameraLabel.textContent=cameraMode==='third'?'3ª PESSOA':'1ª PESSOA';cameraButton.setAttribute('aria-label','Câmera '+cameraLabel.textContent)}cameraButton.addEventListener('click',toggleCamera);
 let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
 document.querySelectorAll('#mobile button').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=()=>keys[k]=false;b.onpointerleave=()=>keys[k]=false});
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),f=keys.w||keys.arrowup,b=keys.s||keys.arrowdown,l=keys.a||keys.arrowleft,r=keys.d||keys.arrowright;
 if(f)speed=Math.min(speed+17*dt,27);else if(b)speed=Math.max(speed-22*dt,-9);else speed*=Math.pow(.97,dt*60);if(keys[' '])speed*=Math.pow(.86,dt*60);
 steer+=(((l?1:0)-(r?1:0))-steer)*Math.min(1,dt*6);heading+=steer*speed*.026*dt;car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;
-const target=car.position.clone().add(new THREE.Vector3(0,1,0)),off=new THREE.Vector3(Math.sin(heading+yaw)*13,8,Math.cos(heading+yaw)*13);camera.position.lerp(target.clone().add(off),1-Math.pow(.001,dt));camera.lookAt(target);
+const smooth=1-Math.pow(.001,dt);if(cameraMode==='third'){const target=car.position.clone().add(new THREE.Vector3(0,1.15,0));const back=new THREE.Vector3(-Math.sin(heading+yaw)*12,6.2,-Math.cos(heading+yaw)*12);camera.position.lerp(target.clone().add(back),smooth);camera.lookAt(target.clone().add(new THREE.Vector3(Math.sin(heading)*2,0,Math.cos(heading)*2)));}else{const eye=new THREE.Vector3(0,1.95,0.45).applyAxisAngle(new THREE.Vector3(0,1,0),heading).add(car.position);const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));camera.position.lerp(eye,smooth);camera.lookAt(eye.clone().add(forward.multiplyScalar(24)));}
 document.querySelector('#speed').textContent=Math.round(Math.abs(speed)*4)+' km/h';document.querySelector('#district').textContent=Math.abs(car.position.x)<30&&Math.abs(car.position.z)<35?'Centro • Ourinhos/SP':'Ourinhos • SP';
 renderer.render(scene,camera)}animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
